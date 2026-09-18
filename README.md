@@ -1,4 +1,67 @@
-# Yuri's Notes
+# SCV2 wireless telemetry (current source configuration)
+
+The current ESP32 build enables `SCV2_WIRELESS_TCP` for UART1 and disables raw
+UDP broadcasting. The older prebuilt release below is still the original UDP
+image; build this source to try timestamped 100 ms TCP batching.
+
+UART1 remains 921600 baud, 8-N-1. Join the configured AP and select
+**Wi-Fi TCP (100 ms)** in the updated SCV2 dashboard, `192.168.4.1:8881`.
+This endpoint supports one receive-only viewer and does not forward TCP input
+to the controller. `PROTOCOL_TCP` controls the legacy transparent servers;
+it is independent of `SCV2_WIRELESS_TCP`. UART1 is reserved by the new mode.
+
+Build with `platformio run`. Its `.pio/build/esp32dev/firmware.bin` is an
+**application image at 0x10000**, not the complete-at-0x0 image described for
+the historical release below. No device is flashed by the build command.
+
+The locally prepared trial artifact is
+`.pio/build/scv2-wireless-100ms/ESP-Serial-Bridge-scv2-tcp-100ms-full.bin`.
+It combines bootloader, partitions, OTA boot data, and the new application;
+flash that **complete image at 0x0**. The same trial directory contains
+`firmware.bin` (application only, 0x10000) and its ELF. Trial files are ignored
+build outputs, not a published release.
+
+Each LF-terminated wireless line wraps the existing T1 record:
+
+```text
+W1,<boot_id>,<capture_us>,<prepared_us>,<bridge_drops>,T1,<unchanged fields>\n
+```
+
+The 32-bit boot ID distinguishes ESP restarts. Both timestamps are 64-bit ESP
+monotonic microseconds: UART line completion and batch preparation respectively.
+The dashboard uses capture time exclusively for graph spacing and sample Hz,
+so receiving a batch does not collapse ten samples onto one time coordinate.
+The normal source spacing is approximately 10 ms; actual UART timing jitter
+is retained. This timestamps UART receipt, not MCU acquisition. A stalled UART
+callback can still compress observed timestamps; the design does not invent
+missing sample times or require changing the SCV2 `T1` schema.
+
+Capture runs in Arduino's UART event task, independently of socket sending.
+An 8 KiB UART RX buffer feeds a 64-record queue; a full queue drops the oldest
+record. The main loop prepares up to 16 KiB every `SCV2_BATCH_MS` (default 100)
+and uses nonblocking sends with retained partial-write suffixes. Overlong
+records and UART errors resynchronize at LF. Queue records older than 500 ms
+are dropped before sending, and a batch pending for `SCV2_PENDING_MAX_MS`
+(500) closes the connection. A new client starts with newly captured data.
+
+`bridge_drops` counts queue/age/overlong drops and UART error events since boot,
+modulo 2^32. Errors may represent several lost records. It does not count
+offline data discarded on attach or all data abandoned on disconnect; use
+`T1.seq` gaps for end-to-end continuity. TCP retransmits within a connection,
+but does not recover UART losses or resume a previous connection's backlog.
+Socket buffers can add latency beyond the application limits; absolute
+delivery age cannot be known from ESP timestamps alone.
+
+## Hardware trial
+
+After flashing both updated artifacts, check **ESP: … Hz** and **gaps** while
+running normally, then briefly interrupt Wi-Fi and reconnect. The graph should
+retain capture spacing across delayed batches, show sequence gaps where data
+was discarded, and reset its timeline on an ESP reboot. The new path has been
+compile-tested and the dashboard tested using simulated fragmented/reconnected
+TCP streams; RF performance and UART timing still require a physical trial.
+
+# Yuri's Notes (upstream / legacy modes)
 
 This fork is compatible with both the ESP32 and ESP8266.
 

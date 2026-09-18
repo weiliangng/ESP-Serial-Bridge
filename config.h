@@ -34,7 +34,12 @@
 #define MODE_AP               // MODE_STA or MODE_AP
 //#define PROTOCOL_TCP           // uncomment to enable TCP server
 #define MAX_NMEA_CLIENTS 4     // max TCP clients
-#define PROTOCOL_UDP           // uncomment to enable UDP broadcast (ESP32 only)
+//#define PROTOCOL_UDP         // legacy raw UDP broadcast (disable for SCV2 TCP)
+#ifdef ESP32
+#define SCV2_WIRELESS_TCP      // timestamped UART1 telemetry on TCP port 8881
+#define SCV2_BATCH_MS 100
+#define SCV2_PENDING_MAX_MS 500 // abandon a blocked application write and reconnect
+#endif
 //#define BLUETOOTH 0          // uncomment to create a bluetooth serial bridge on the indicated serial port (ESP32 only)
 //#define BATTERY_SAVER        // uncomment to reduce wifi power
 

@@ -34,6 +34,10 @@
 
 #include "config.h"
 
+#ifdef SCV2_WIRELESS_TCP
+#include "scv2_wireless.h"
+#endif
+
 #ifdef OTA_HANDLER
 #include <ArduinoOTA.h>
 #endif
@@ -118,9 +122,17 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
         delay(500);
 
 #ifdef ESP32
+#ifdef SCV2_WIRELESS_TCP
+        // HardwareSerial's RX buffer must be sized before begin(). This absorbs
+        // short scheduler stalls; capture continues independently of Wi-Fi.
+        COM[1]->setRxBufferSize(8192);
+#endif
         COM[0]->begin(UART_BAUD0, SERIAL_PARAM0, SERIAL0_RXPIN, SERIAL0_TXPIN);
         COM[1]->begin(UART_BAUD1, SERIAL_PARAM1, SERIAL1_RXPIN, SERIAL1_TXPIN);
         COM[2]->begin(UART_BAUD2, SERIAL_PARAM2, SERIAL2_RXPIN, SERIAL2_TXPIN);
+#ifdef SCV2_WIRELESS_TCP
+        Scv2Wireless::beginCapture(*COM[1]);
+#endif
 #elif defined(ESP8266)
     COM[0]->begin(UART_BAUD0);
     COM[1]->begin(UART_BAUD1);
@@ -207,6 +219,9 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 
 #ifdef PROTOCOL_TCP
         for (int num = 0; num < NUM_COM; num++) {
+#ifdef SCV2_WIRELESS_TCP
+            if (num == 1) continue;
+#endif
             debug.print("Starting TCP Server ");
             debug.println(num + 1);
             server[num]->begin();  // start TCP server
@@ -217,6 +232,9 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 #ifdef ESP32
 #ifdef PROTOCOL_UDP
         for (uint16_t num = 0; num < NUM_COM; num++) {
+#ifdef SCV2_WIRELESS_TCP
+            if (num == 1) continue;
+#endif
             if (udp[num]->listen(udp_port[num])) {
                 debug.printf("Listening on UDP port %d\n", udp_port[num]);
                 udp[num]->onPacket([num](AsyncUDPPacket packet) {
@@ -237,9 +255,17 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
     WiFi.setOutputPower(15);
 #endif
 #endif
-    }
 
+#ifdef SCV2_WIRELESS_TCP
+        Scv2Wireless::beginNetwork();
+        debug.printf("SCV2 timestamped TCP: UART1 port %d, %d ms batches\n",
+                     SERIAL1_TCP_PORT, SCV2_BATCH_MS);
+#endif
+    }
     void loop() {
+#ifdef SCV2_WIRELESS_TCP
+        Scv2Wireless::poll();
+#endif
 #ifdef OTA_HANDLER
         ArduinoOTA.handle();
 #endif
@@ -260,6 +286,9 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 
 #ifdef PROTOCOL_TCP
         for (int num = 0; num < NUM_COM; num++) {
+#ifdef SCV2_WIRELESS_TCP
+            if (num == 1) continue;
+#endif
             if (server[num]->hasClient()) {
                 for (byte i = 0; i < MAX_NMEA_CLIENTS; i++) {
                     // find free/disconnected spot
@@ -281,6 +310,9 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 #endif
 
         for (int num = 0; num < NUM_COM; num++) {
+#ifdef SCV2_WIRELESS_TCP
+            if (num == 1) continue; // the UART event task exclusively owns capture
+#endif
             if (COM[num] != NULL) {
 #ifdef PROTOCOL_TCP
                 for (byte cln = 0; cln < MAX_NMEA_CLIENTS; cln++) {
