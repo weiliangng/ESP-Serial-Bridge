@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "target": "esp32",
+  "board": "esp32dev",
+  "flash_bytes": 4194304,
+  "flash_mode": "dio",
+  "flash_frequency": "40m",
+  "complete_image_address": 0,
+  "application_address": 65536,
+  "complete_image_overwrites_nvs": true,
+  "efuse_writes": false,
+  "uart_baud": 921600,
+  "tcp_port": 8881,
+  "http_status_path": "/status",
+  "network_to_uart": false,
+  "ap_ssid": "SCV2-Bridge-<last-three-AP-MAC-bytes>",
+  "default_ap_password": "33013401"
+}

@@ -145,7 +145,14 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 #ifdef MODE_AP
         debug.println("Open ESP Access Point Mode");
         WiFi.mode(WIFI_AP);
+#ifdef SCV2_WIRELESS_TCP
+        Scv2Wireless::prepareIdentity();
+        WiFi.softAP(Scv2Wireless::apName, PASSWD);
+        debug.printf("AP: %s; bridge ID: %s; source: %s\n",
+                     Scv2Wireless::apName, Scv2Wireless::deviceId, SCV2_SOURCE_ID);
+#else
         WiFi.softAP(SSID, PASSWD);  // configure SSID and password for softAP
+#endif
         delay(2000);            // VERY IMPORTANT
         WiFi.softAPConfig(STATIC_IP, STATIC_IP,
                           NETMASK);  // configure ip address for softAP
@@ -258,6 +265,7 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 
 #ifdef SCV2_WIRELESS_TCP
         Scv2Wireless::beginNetwork();
+        Scv2Wireless::beginStatus();
         debug.printf("SCV2 timestamped TCP: UART1 port %d, %d ms batches\n",
                      SERIAL1_TCP_PORT, SCV2_BATCH_MS);
 #endif
@@ -265,6 +273,7 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
     void loop() {
 #ifdef SCV2_WIRELESS_TCP
         Scv2Wireless::poll();
+        Scv2Wireless::pollStatus();
 #endif
 #ifdef OTA_HANDLER
         ArduinoOTA.handle();

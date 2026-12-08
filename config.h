@@ -17,7 +17,7 @@
 #include <ESP8266WiFi.h>
 #endif
 
-#define OTA_HANDLER          // uncomment to enable OTA programming
+//#define OTA_HANDLER        // USB flashing is the default; no unauthenticated OTA
 
 #define SSID     "3301"      // SSID to join (or broadcast)
 #define PASSWD   "33013401"  // wiFi password
@@ -26,7 +26,7 @@
 #define BUFFERSIZE 1024
 
 #ifdef ESP32
-#define VERSION "2.0-ESP32"
+#define VERSION "2.2.0-readonly-rc2"
 #elif defined(ESP8266)
 #define VERSION "2.0-ESP8266"
 #endif
@@ -39,6 +39,7 @@
 #define SCV2_WIRELESS_TCP      // timestamped UART1 telemetry on TCP port 8881
 #define SCV2_BATCH_MS 100
 #define SCV2_PENDING_MAX_MS 500 // abandon a blocked application write and reconnect
+#define SCV2_UNIQUE_AP         // stable SCV2-Bridge-<last 3 AP MAC bytes>
 #endif
 //#define BLUETOOTH 0          // uncomment to create a bluetooth serial bridge on the indicated serial port (ESP32 only)
 //#define BATTERY_SAVER        // uncomment to reduce wifi power

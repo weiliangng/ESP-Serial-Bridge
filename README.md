@@ -1,8 +1,49 @@
 # SCV2 wireless telemetry (current source configuration)
 
+The new local candidate is **2.2.0-readonly-rc2**, built with pinned
+`espressif32@7.0.1`. Its AP name is `SCV2-Bridge-<last 3 AP MAC bytes>`; the default
+password remains `33013401`. USB debug prints its SSID, stable bridge ID and
+source fingerprint. OTA is disabled by default. This candidate passed a bus-off
+physical UART/Wi-Fi, reconnect, dashboard and raw-recording trial. It is not a
+published release; powered-robot and RF range testing remain separate checks.
+
+The receiver now uses bulk reads with a 1024-byte callback budget and yields
+one RTOS tick after each pass/error. PlatformIO sets its event-task priority to
+2; the framework default was 24, above the Wi-Fi task. Queue-discard scratch is
+static rather than a large temporary on the 2 KiB UART event stack. These bounds
+keep faulty or sustained RX from monopolizing the CPU. No STM32 firmware or
+control scheduling changes are involved.
+
+Status also reports raw `rx_bytes`, `filtered_lines`, `uart_errors`,
+`capture_calls`, `max_capture_us`, `rx_stack_free_bytes`, and `rx_task_priority`.
+The elapsed capture maximum includes preemption and excludes the deliberate
+one-tick delay; it is not a measurement of total CPU utilization. Stack reserve
+is measured periodically on the actual UART task (ESP-IDF reports bytes).
+
+`http://192.168.4.1/status` is a bounded read-only JSON endpoint reporting bridge
+version/source ID, MAC identity, boot ID, uptime, capture/drop counts and ages.
+Age -1 means no corresponding record has been received. Bridge presence does
+not imply STM32 telemetry presence. HTTP clients have a 250 ms service deadline;
+this is a debugger status endpoint, not a general web server.
+
+UART1 TCP forwards **T1, T2 and D1** inside unchanged W1 envelopes. D1 contains
+STM32 identity and calibration excitation diagnostics; use a D1-aware dashboard.
+No network input is forwarded to the STM32. The ESP USB console is bridge debug
+output, not a second STM32 telemetry stream. UART capture remains independent of
+network sending, with the existing bounded queue/backpressure policy.
+
+Host regression checks: `powershell -ExecutionPolicy Bypass -File scripts/test-wireless.ps1`
+on Windows with MSVC and the sibling dashboard Python environment. These execute
+the production header's capture/TCP/HTTP logic with fake I/O, not a radio model.
+Use `platformio run` to compile the actual ESP image. The desktop repository's
+`scripts/prepare-firmware-bundle.py` packages already-built STM32/ESP candidates
+with the repo-owned target profiles, full ESP image, identities and checksums.
+Its full ESP provisioning image overwrites NVS; an application-only update is a
+separate operation. Packaging never programs hardware or publishes a release.
+
 The current ESP32 build enables `SCV2_WIRELESS_TCP` for UART1 and disables raw
-UDP broadcasting. The older prebuilt release below is still the original UDP
-image; build this source to try timestamped 100 ms TCP batching.
+UDP broadcasting. The v2.0 image described later is historical UDP firmware;
+the September v2.1 published release uses TCP but lacks the new D1/status features.
 
 UART1 remains 921600 baud, 8-N-1. Join the configured AP and select
 **Wi-Fi TCP (100 ms)** in the updated SCV2 dashboard, `192.168.4.1:8881`.
@@ -14,14 +55,14 @@ Build with `platformio run`. Its `.pio/build/esp32dev/firmware.bin` is an
 **application image at 0x10000**, not the complete-at-0x0 image described for
 the historical release below. No device is flashed by the build command.
 
-The locally prepared trial artifact is
+The older v2.1 locally prepared trial artifact was
 `.pio/build/scv2-wireless-100ms/ESP-Serial-Bridge-scv2-tcp-100ms-full.bin`.
 It combines bootloader, partitions, OTA boot data, and the new application;
 flash that **complete image at 0x0**. The same trial directory contains
 `firmware.bin` (application only, 0x10000) and its ELF. Trial files are ignored
 build outputs, not a published release.
 
-Each LF-terminated wireless line wraps the existing T1 record:
+Each LF-terminated wireless line wraps one unchanged T1, T2 or D1 record:
 
 ```text
 W1,<boot_id>,<capture_us>,<prepared_us>,<bridge_drops>,T1,<unchanged fields>\n
