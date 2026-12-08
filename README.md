@@ -1,11 +1,13 @@
 # SCV2 wireless telemetry (current source configuration)
 
-The new local candidate is **2.2.0-readonly-rc2**, built with pinned
+The tested image is **2.2.0-readonly-rc2**, built with pinned
 `espressif32@7.0.1`. Its AP name is `SCV2-Bridge-<last 3 AP MAC bytes>`; the default
 password remains `33013401`. USB debug prints its SSID, stable bridge ID and
 source fingerprint. OTA is disabled by default. This candidate passed a bus-off
 physical UART/Wi-Fi, reconnect, dashboard and raw-recording trial. It is not a
-published release; powered-robot and RF range testing remain separate checks.
+tagged release; powered-robot and RF range testing remain separate checks.
+The exact tested [full/application binaries, hashes and flash profile](releases/bringup-2026-12-09/README.md)
+are committed directly in this repository, without CI rebuilding them.
 
 The receiver now uses bulk reads with a 1024-byte callback budget and yields
 one RTOS tick after each pass/error. PlatformIO sets its event-task priority to
