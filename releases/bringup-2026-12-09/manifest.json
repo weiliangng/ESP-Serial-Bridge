@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "bundle_id": "bringup-2026-12-09",
+  "target": "esp32",
+  "status": "bus-off bench tested; robot load qualification pending",
+  "provenance": "Exact prebuilt tested bytes; matching source subsequently committed. Not rebuilt by CI.",
+  "firmware": {
+    "source_id": "d365e15571deb721",
+    "image": "ESP_Bridge_Full.bin",
+    "address": 0,
+    "commit": "2e65af34cc3e1251c8613abd507e87ff0c76bd22",
+    "dirty": false,
+    "source_sha256": "fa51efa9931fa141fc8a4960bfc70d4226caea8991fcd3c0a7a41b288ac5322a"
+  },
+  "profile": "esp32dev.json",
+  "artifacts": {
+    "ESP_Bridge_Full.bin": {
+      "bytes": 4194304,
+      "sha256": "ed2c6e25c6015cd6f49f8cfe2c1e33477f6a84bb89a23ca5e617bfd954e86582"
+    },
+    "ESP_Bridge_Application.bin": {
+      "bytes": 758464,
+      "sha256": "d2356017233c6494ecd17fc828fb1981997786baa072c17499c7b50f645d62e5"
+    }
+  },
+  "telemetry": {
+    "t1_values": 69,
+    "t2_values": 93,
+    "d1_values": 21,
+    "d1_period_ms": 1000,
+    "wireless_envelope": "W1",
+    "requires_dashboard": "D1-aware dashboard build"
+  },
+  "validation": {
+    "dc_bus": "off",
+    "wired_and_wireless_telemetry": "pass",
+    "stm32_tests": 88,
+    "dashboard_tests": 71,
+    "direct_wifi_15s": {
+      "t2": 1495,
+      "d1": 15,
+      "sequence_gaps": 0,
+      "parse_errors": 0
+    },
+    "dashboard_wifi_11s": {
+      "rate_hz": 100.0012,
+      "sequence_gaps": 0
+    },
+    "esp_rx_priority": 2,
+    "esp_rx_stack_free_bytes": 1148,
+    "not_qualified": [
+      "powered robot load",
+      "EMI/radio range",
+      "calibration accuracy on robot"
+    ]
+  }
+}
